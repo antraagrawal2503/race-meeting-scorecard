@@ -70,6 +70,15 @@ a{color:var(--accent)}summary{cursor:pointer;font-weight:600}
 <li>Decide after enough meetings to separate the effect from weather and field size.</li>
 </ol>
 
+<h2>How the weekly report would run</h2>
+<p>A small pipeline mirrors the role's day-to-day data work. I added four made-up bad rows to the ten sample meetings to test the checks.</p>
+<ol>
+<li><b>Check</b> each submitted row for a valid day, a venue and positive whole numbers.</li>
+<li><b>Reject</b> failures into a list with the reason. The four test rows are rejected.</li>
+<li><b>Load</b> the ten valid meetings into a SQLite database.</li>
+<li><b>Report</b> revenue per race by day with SQL.</li>
+</ol>
+
 <h2>Method</h2>
 <p>Revenue per race is revenue divided by races. Return per meeting reading is revenue divided by prize money. Return per race reading is revenue divided by prize money times races. Ten meetings are a small sample, so these are leads to check, not conclusions.</p>
 <details><summary>SQL version</summary><pre>SELECT day, venue,

@@ -2,6 +2,7 @@
 import pandas as pd
 
 df = pd.read_csv("meetings.csv")
+df["meeting"] = df.day + " " + df.venue + " (" + df.races.astype(str) + " races)"
 df["rev_per_race"] = df.revenue / df.races
 # The source data does not say what prize_money covers, so test both readings.
 df["return_if_meeting"] = df.revenue / df.prize_money

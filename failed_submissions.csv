@@ -1,0 +1,5 @@
+line,venue,reason
+12,TEST missing revenue,revenue must be a whole number above 0
+13,TEST zero races,races must be a whole number above 0
+14,TEST bad day,unknown day
+15,TEST text value,revenue must be a whole number above 0
