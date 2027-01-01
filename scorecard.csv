@@ -1,4 +1,4 @@
-day,venue,revenue,prize_money,races,meeting,rev_per_race,return_if_meeting,return_if_race,rank_if_meeting,rank_if_race
+day,venue,revenue,prize_money,races,meeting,rev_per_race,revenue_per_dollar_if_meeting,revenue_per_dollar_if_race,rank_if_meeting,rank_if_race
 Wed,Sunshine Coast,8200000,38000,8,Wed Sunshine Coast (8 races),1025000.0,215.78947368421052,26.973684210526315,6,6
 Wed,Doomben,9300000,38000,6,Wed Doomben (6 races),1550000.0,244.73684210526315,40.78947368421053,2,1
 Fri,Gold Coast,5800000,25000,7,Fri Gold Coast (7 races),828571.4285714285,232.0,33.142857142857146,4,2
