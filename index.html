@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race meeting scorecard</title>
+<meta name="claude:search" content="A portfolio dashboard comparing ten sample Queensland race meetings by revenue per race and per prize money dollar. Toggle how prize money is read, compare days, and see a plan for testing night racing.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: one reading column; findings first, then charts, table, test plan, method */
+:root{--bg:#f6f8fa;--card:#fff;--fg:#14202e;--mute:#556575;--line:#d8e0e8;--accent:#1e5a8a;--low:#b4531f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1620;--card:#17212e;--fg:#e8eef5;--mute:#9fb0c2;--line:#2b3a4b;--accent:#6fb2e8;--low:#f0a06a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1620;--card:#17212e;--fg:#e8eef5;--mute:#9fb0c2;--line:#2b3a4b;--accent:#6fb2e8;--low:#f0a06a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding-block:32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.2;text-wrap:balance}
+h1{font-size:2rem;margin:0 0 8px}h2{font-size:1.25rem;margin:40px 0 12px}
+.mute{color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:20px}
+.tile{background:var(--card);border:1px solid var(--line);padding:14px}
+.tile b{display:block;font:700 1.7rem "Space Grotesk",system-ui,sans-serif;color:var(--accent)}
+.row{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) 4.5rem;gap:10px;align-items:center;margin:6px 0;font-variant-numeric:tabular-nums}
+.bar{height:16px;background:var(--accent)}.low .bar{background:var(--low)}.row span:last-child{text-align:right}
+button{font:inherit;padding:8px 12px;border:1px solid var(--accent);background:var(--card);color:var(--fg);cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);padding:12px;font-size:13px}
+a{color:var(--accent)}summary{cursor:pointer;font-weight:600}
+</style>
+<main>
+<h1>Race meeting scorecard</h1>
+<p>Where does race meeting prize money work hardest? An analysis of ten Queensland race meetings by Antra.</p>
+<p class="mute">Independent portfolio project, not affiliated with or endorsed by Racing Queensland. It uses the sample figures in its Graduate Business Analyst job advertisement.</p>
+<div class="tiles">
+<div class="tile"><b>70%</b>of revenue came from the four Saturday meetings</div>
+<div class="tile"><b>$2.17m</b>revenue per race on Saturdays, against $1.02m on Wednesdays</div>
+<div class="tile"><b>2 meetings</b>Dalby and Wednesday Ipswich rank in the bottom three for return under both readings of prize money</div>
+</div>
+
+<h2>Revenue per race</h2>
+<div id="perRace"></div>
+
+<h2>Revenue per $1 of prize money</h2>
+<p>The data does not say whether prize money is a total for the meeting or an amount per race. The ranking depends on it, so confirm this before acting.</p>
+<div class="controls"><button id="bM" aria-pressed="true">Per meeting</button><button id="bR" aria-pressed="false">Per race</button></div>
+<div id="ret"></div>
+<p class="mute">Orange marks Dalby and Wednesday Ipswich.</p>
+
+<h2>All meetings</h2>
+<div class="scroll"><table><thead><tr><th>Meeting</th><th>Revenue</th><th>Prize money</th><th>Races</th><th>Per race</th></tr></thead><tbody id="tb"></tbody></table></div>
+
+<h2>What I would do next</h2>
+<ol>
+<li>Confirm what "revenue" and "prize money" measure.</li>
+<li>Pull a full season, to see whether Dalby and Ipswich are consistently low or had one weak day.</li>
+<li>Add costs, attendance, weather, track condition, field size and start time.</li>
+<li>Judge country meetings on community and participant value as well as return.</li>
+</ol>
+
+<h2>Testing night racing</h2>
+<p>Racing Queensland has <a href="https://www.racingqueensland.com.au/news/2026/10-october/summer-scorcher-series-to-ignite-night-racing">launched a summer night racing series</a> on the Sunshine Coast and Gold Coast. The sample data has no start times, so it cannot show whether night meetings pay off. I would test it like this:</p>
+<ol>
+<li>Match each night meeting with day meetings at the same venue, weekday and season.</li>
+<li>Compare wagering turnover per race, attendance and added cost such as lighting and staff.</li>
+<li>Check whether night turnover is new money or moved from other Queensland meetings.</li>
+<li>Decide after enough meetings to separate the effect from weather and field size.</li>
+</ol>
+
+<h2>Method</h2>
+<p>Revenue per race is revenue divided by races. Return per meeting reading is revenue divided by prize money. Return per race reading is revenue divided by prize money times races. Ten meetings are a small sample, so these are leads to check, not conclusions.</p>
+<details><summary>SQL version</summary><pre>SELECT day, venue,
+       revenue / races                 AS revenue_per_race,
+       revenue / prize_money           AS return_if_meeting,
+       revenue / (prize_money * races) AS return_if_race
+FROM meetings;</pre></details>
+<details><summary>Power BI measures (DAX)</summary><pre>Revenue per Race = DIVIDE(SUM(meetings[revenue]), SUM(meetings[races]))
+Return if Meeting = DIVIDE(SUM(meetings[revenue]), SUM(meetings[prize_money]))
+Return if Race = DIVIDE(SUM(meetings[revenue]),
+    SUMX(meetings, meetings[prize_money] * meetings[races]))</pre></details>
+</main>
+<script>
+const d=[["Wed","Sunshine Coast",8.2,38000,8],["Wed","Doomben",9.3,38000,6],["Fri","Gold Coast",5.8,25000,7],["Sat","Eagle Farm",18.1,75000,8],["Fri","Dalby",2.4,20000,7],["Sat","Eagle Farm",21.0,80000,10],["Sat","Doomben",16.5,75000,8],["Mon","Warwick",3.8,18000,7],["Wed","Ipswich",6.0,40000,9],["Sat","Gold Coast",26.8,150000,12]].map(([day,venue,rev,prize,races])=>({name:day+" "+venue+" ("+races+")",day,venue,rev,prize,races}));
+const low=x=>x.venue==="Dalby"||x.venue==="Ipswich";
+function bars(id,val,fmt){const rows=[...d].sort((a,b)=>val(b)-val(a)),max=val(rows[0]);
+document.getElementById(id).innerHTML=rows.map(x=>`<div class="row${low(x)?" low":""}"><span>${x.name}</span><span><div class="bar" style="width:${val(x)/max*100}%"></div></span><span>${fmt(val(x))}</span></div>`).join("")}
+bars("perRace",x=>x.rev/x.races,v=>"$"+v.toFixed(2)+"m");
+function show(perRace){bars("ret",x=>x.rev*1e6/(x.prize*(perRace?x.races:1)),v=>"$"+v.toFixed(0));
+bM.setAttribute("aria-pressed",!perRace);bR.setAttribute("aria-pressed",perRace)}
+const bM=document.getElementById("bM"),bR=document.getElementById("bR");bM.onclick=()=>show(false);bR.onclick=()=>show(true);show(false);
+document.getElementById("tb").innerHTML=d.map(x=>`<tr><td>${x.day} ${x.venue}</td><td>$${x.rev.toFixed(1)}m</td><td>$${x.prize.toLocaleString("en-AU")}</td><td>${x.races}</td><td>$${(x.rev/x.races).toFixed(2)}m</td></tr>`).join("");
+</script>
