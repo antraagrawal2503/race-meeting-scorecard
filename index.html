@@ -30,28 +30,25 @@ th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;whit
 th:first-child,td:first-child{text-align:left}
 pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);padding:12px;font-size:13px}
 a{color:var(--accent)}summary{cursor:pointer;font-weight:600}
+.row{width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:4px;margin:2px 0}
+.row[aria-pressed="true"]{background:var(--card);color:var(--fg);border-color:var(--accent)}
+.bar{display:block}#detail{margin-top:12px}th button{border:0;background:transparent;padding:0;font-weight:600}
 </style>
 <main>
 <h1>Race meeting scorecard</h1>
 <p>Where does race meeting prize money work hardest? An analysis of ten Queensland race meetings by Antra.</p>
 <p class="mute">Independent portfolio project, not affiliated with or endorsed by Racing Queensland. It uses the sample figures in its Graduate Business Analyst job advertisement.</p>
-<div class="tiles">
-<div class="tile"><b>70%</b>of revenue came from the four Saturday meetings</div>
-<div class="tile"><b>$2.17m</b>revenue per race on Saturdays, against $1.02m on Wednesdays</div>
-<div class="tile"><b>2 meetings</b>Dalby and Wednesday Ipswich rank in the bottom three for return under both readings of prize money</div>
-</div>
-
-<h2>Revenue per race</h2>
-<div id="perRace"></div>
-
-<h2>Revenue per $1 of prize money</h2>
-<p>The data does not say whether prize money is a total for the meeting or an amount per race. The ranking depends on it, so confirm this before acting.</p>
-<div class="controls"><button id="bM" aria-pressed="true">Per meeting</button><button id="bR" aria-pressed="false">Per race</button></div>
-<div id="ret"></div>
-<p class="mute">Orange marks Dalby and Wednesday Ipswich.</p>
-
+<h2>Explore the meetings</h2>
+<p class="mute">Pick a day and a measure. Select a bar to see that meeting.</p>
+<div class="controls" id="days" role="group" aria-label="Day"></div>
+<div class="controls" id="metrics" role="group" aria-label="Measure"></div>
+<div class="tiles" id="tiles" aria-live="polite"></div>
+<p id="note" class="mute"></p>
+<div id="chart"></div>
+<div class="tile" id="detail" aria-live="polite"></div>
 <h2>All meetings</h2>
-<div class="scroll"><table><thead><tr><th>Meeting</th><th>Revenue</th><th>Prize money</th><th>Races</th><th>Per race</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="mute">Select a column heading to sort.</p>
+<div class="scroll"><table><thead><tr id="th"></tr></thead><tbody id="tb"></tbody></table></div>
 
 <h2>What I would do next</h2>
 <ol>
@@ -92,13 +89,30 @@ Return if Race = DIVIDE(SUM(meetings[revenue]),
     SUMX(meetings, meetings[prize_money] * meetings[races]))</pre></details>
 </main>
 <script>
-const d=[["Wed","Sunshine Coast",8.2,38000,8],["Wed","Doomben",9.3,38000,6],["Fri","Gold Coast",5.8,25000,7],["Sat","Eagle Farm",18.1,75000,8],["Fri","Dalby",2.4,20000,7],["Sat","Eagle Farm",21.0,80000,10],["Sat","Doomben",16.5,75000,8],["Mon","Warwick",3.8,18000,7],["Wed","Ipswich",6.0,40000,9],["Sat","Gold Coast",26.8,150000,12]].map(([day,venue,rev,prize,races])=>({name:day+" "+venue+" ("+races+")",day,venue,rev,prize,races}));
-const low=x=>x.venue==="Dalby"||x.venue==="Ipswich";
-function bars(id,val,fmt){const rows=[...d].sort((a,b)=>val(b)-val(a)),max=val(rows[0]);
-document.getElementById(id).innerHTML=rows.map(x=>`<div class="row${low(x)?" low":""}"><span>${x.name}</span><span><div class="bar" style="width:${val(x)/max*100}%"></div></span><span>${fmt(val(x))}</span></div>`).join("")}
-bars("perRace",x=>x.rev/x.races,v=>"$"+v.toFixed(2)+"m");
-function show(perRace){bars("ret",x=>x.rev*1e6/(x.prize*(perRace?x.races:1)),v=>"$"+v.toFixed(0));
-bM.setAttribute("aria-pressed",!perRace);bR.setAttribute("aria-pressed",perRace)}
-const bM=document.getElementById("bM"),bR=document.getElementById("bR");bM.onclick=()=>show(false);bR.onclick=()=>show(true);show(false);
-document.getElementById("tb").innerHTML=d.map(x=>`<tr><td>${x.day} ${x.venue}</td><td>$${x.rev.toFixed(1)}m</td><td>$${x.prize.toLocaleString("en-AU")}</td><td>${x.races}</td><td>$${(x.rev/x.races).toFixed(2)}m</td></tr>`).join("");
+const d=[["Wed","Sunshine Coast",8.2,38000,8],["Wed","Doomben",9.3,38000,6],["Fri","Gold Coast",5.8,25000,7],["Sat","Eagle Farm",18.1,75000,8],["Fri","Dalby",2.4,20000,7],["Sat","Eagle Farm",21.0,80000,10],["Sat","Doomben",16.5,75000,8],["Mon","Warwick",3.8,18000,7],["Wed","Ipswich",6.0,40000,9],["Sat","Gold Coast",26.8,150000,12]].map(([day,venue,rev,prize,races])=>({day,venue,rev,prize,races,name:day+" "+venue+" ("+races+")"}));
+const M=[
+{label:"Revenue",val:x=>x.rev,fmt:v=>"$"+v.toFixed(1)+"m",note:"Total revenue for the meeting."},
+{label:"Revenue per race",val:x=>x.rev/x.races,fmt:v=>"$"+v.toFixed(2)+"m",note:"Revenue divided by number of races."},
+{label:"Return (prize per meeting)",val:x=>x.rev*1e6/x.prize,fmt:v=>"$"+v.toFixed(0),note:"Revenue per $1 of prize money, if the figure is the total for the meeting."},
+{label:"Return (prize per race)",val:x=>x.rev*1e6/(x.prize*x.races),fmt:v=>"$"+v.toFixed(0),note:"Revenue per $1 of prize money, if the figure is paid for every race."}];
+let day="All",m=1,pick=null,sortKey=null,dir=-1;
+const $=id=>document.getElementById(id),sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+function buttons(id,items,current,set){const el=$(id);if(!el.children.length)items.forEach(([label,key])=>{const b=document.createElement("button");b.textContent=label;b.dataset.k=key;b.onclick=()=>set(key);el.appendChild(b)});
+[...el.children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==String(current)))}
+const cols=[["Meeting",x=>x.day+" "+x.venue],["Revenue",x=>x.rev,M[0].fmt],["Prize money",x=>x.prize,v=>"$"+v.toLocaleString("en-AU")],["Races",x=>x.races,v=>v],["Per race",x=>x.rev/x.races,M[1].fmt]];
+function render(){
+buttons("days",["All","Sat","Fri","Wed","Mon"].map(k=>[k,k]),day,k=>{day=k;pick=null;render()});
+buttons("metrics",M.map((x,i)=>[x.label,i]),m,k=>{m=+k;render()});
+const f=d.filter(x=>day==="All"||x.day===day),met=M[m],rows=[...f].sort((a,b)=>met.val(b)-met.val(a)),max=met.val(rows[0]),rev=sum(f,x=>x.rev);
+if(!f.includes(pick))pick=rows[0];
+$("tiles").innerHTML=[["$"+rev.toFixed(1)+"m","revenue from "+f.length+(f.length>1?" meetings":" meeting")],[(rev/sum(d,x=>x.rev)*100).toFixed(0)+"%","share of all revenue in the sample"],["$"+(rev/sum(f,x=>x.races)).toFixed(2)+"m","revenue per race"],[met.fmt(max),"highest: "+rows[0].name]].map(([v,t])=>`<div class="tile"><b>${v}</b>${t}</div>`).join("");
+$("note").textContent=met.note+" Orange marks Dalby and Wednesday Ipswich.";
+$("chart").innerHTML=rows.map(x=>`<button class="row${x.venue==="Dalby"||x.venue==="Ipswich"?" low":""}" data-i="${d.indexOf(x)}" aria-pressed="${x===pick}"><span>${x.name}</span><span><span class="bar" style="width:${met.val(x)/max*100}%"></span></span><span>${met.fmt(met.val(x))}</span></button>`).join("");
+[...$("chart").children].forEach(b=>b.onclick=()=>{pick=d[b.dataset.i];render();$("chart").querySelector(`[data-i="${b.dataset.i}"]`).focus({preventScroll:true})});
+$("detail").innerHTML=`<strong>${pick.name.replace(/\((\d+)\)/,"($1 races)")}</strong><br>`+M.map(k=>{const rank=1+d.filter(x=>k.val(x)>k.val(pick)).length;return `${k.label}: ${k.fmt(k.val(pick))}, ranked ${rank} of ${d.length}`}).join("<br>");
+$("th").innerHTML=cols.map((c,i)=>`<th aria-sort="${sortKey===i?(dir<0?"descending":"ascending"):"none"}"><button data-i="${i}">${c[0]}${sortKey===i?(dir<0?" ▼":" ▲"):""}</button></th>`).join("");
+[...$("th").querySelectorAll("button")].forEach(b=>b.onclick=()=>{const i=+b.dataset.i;dir=sortKey===i?-dir:(i?-1:1);sortKey=i;render()});
+const t=[...f];if(sortKey!==null){const g=cols[sortKey][1];t.sort((a,b)=>(g(a)>g(b)?1:g(a)<g(b)?-1:0)*dir)}
+$("tb").innerHTML=t.map(x=>`<tr><td>${cols[0][1](x)}</td>`+cols.slice(1).map(c=>`<td>${c[2](c[1](x))}</td>`).join("")+"</tr>").join("")}
+render();
 </script>
